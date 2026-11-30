@@ -294,7 +294,10 @@ describe("OpenAICompatibleTranscriber", () => {
     });
 
     const until = async (cond: () => boolean): Promise<void> => {
-      for (let i = 0; i < 2000 && !cond(); i++) await new Promise((r) => setImmediate(r));
+      // Bounded by real elapsed time (Date is not faked), not by iteration count:
+      // slow CI runners need many more turns of the event loop for file I/O.
+      const deadline = Date.now() + 10_000;
+      while (!cond() && Date.now() < deadline) await new Promise((r) => setImmediate(r));
       if (!cond()) throw new Error("condition not reached");
     };
 
