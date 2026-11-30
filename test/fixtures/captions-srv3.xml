@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?><timedtext format="3"><body>
+<p t="1200" d="3400" w="1"><s>Hello</s><s t="300"> brave</s><s t="600"> new</s> world</p>
+<p t="5000" d="1000"><s ac="0">It&amp;#39;s</s><s t="200" ac="0"> fine</s></p>
+<p t="7000" d="500"></p>
+<p t="8000" d="2000">Plain &amp;amp; simple</p>
+</body></timedtext>

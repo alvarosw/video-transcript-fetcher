@@ -1,0 +1,12 @@
+{
+  "wireMagic": "pb3",
+  "events": [
+    { "tStartMs": 0, "dDurationMs": 1500, "id": 1, "wpWinPosId": 1 },
+    { "tStartMs": 500, "dDurationMs": 2500, "segs": [{ "utf8": "Hello" }, { "utf8": " world", "tOffsetMs": 400 }] },
+    { "tStartMs": 3000, "dDurationMs": 500, "segs": [{ "utf8": "\n" }] },
+    { "tStartMs": 3500, "dDurationMs": 2000, "segs": [{ "utf8": "line one" }, { "utf8": "\n" }, { "utf8": "line two" }] },
+    { "tStartMs": 6000, "segs": [{ "utf8": "no duration" }] },
+    { "dDurationMs": 1000, "segs": [{ "utf8": "no start" }] },
+    { "tStartMs": 7000, "dDurationMs": 1000, "segs": [{ "utf8": "  spaced   out  " }] }
+  ]
+}

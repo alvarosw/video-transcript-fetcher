@@ -1,0 +1,18 @@
+WEBVTT
+Kind: captions
+Language: en
+
+NOTE this is a comment
+
+1
+00:00:01.000 --> 00:00:03.500 align:start position:0%
+Hello <c.colorE5E5E5>world</c>
+
+00:00:03.500 --> 00:00:05.000 line:90%
+&gt;&gt; Second &amp; third
+
+00:01:05,250 --> 00:01:06,000
+Comma separator
+
+01:00:00.000 --> 01:00:02.000
+Hour mark
