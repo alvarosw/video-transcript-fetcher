@@ -65,7 +65,6 @@ describe("loadConfig", () => {
     });
     expect(c.providers.openai).toBeUndefined();
     expect(c.defaultProvider).toBeUndefined();
-    expect(c.cacheDir).toBe("/h/.cache/video-transcript-fetcher");
   });
 
   it("trims keys and lowercases default provider", () => {

@@ -40,7 +40,12 @@ const cleanEnv = (): Record<string, string> => {
 beforeAll(async () => {
   tmp = await mkdtemp(join(tmpdir(), "vtf-cli-"));
   await new Promise<void>((res, rej) => {
-    const b = spawn("npm", ["run", "build"], { cwd: root, stdio: "ignore" });
+    const b = spawn("npm", ["run", "build"], {
+      cwd: root,
+      stdio: "ignore",
+      // npm is a .cmd shim on Windows, which needs a shell to run.
+      shell: process.platform === "win32",
+    });
     b.on("error", rej);
     b.on("close", (c) => (c === 0 ? res() : rej(new Error(`build failed (${c})`))));
   });
