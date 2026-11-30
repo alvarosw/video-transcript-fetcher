@@ -73,7 +73,7 @@ npx video-transcript-fetcher doctor
 
 | id | Enable with | Free? | Default model | Notes |
 |---|---|---|---|---|
-| `nvidia` | `VTF_NVIDIA_API_KEY` | ✅ free key at [build.nvidia.com](https://build.nvidia.com) | `whisper-large-v3` | Riva gRPC on NVCF. `parakeet-ctc-1.1b-asr` (English) is also available. |
+| `nvidia` | `VTF_NVIDIA_API_KEY` | ✅ free key at [build.nvidia.com](https://build.nvidia.com) | `whisper-large-v3` | Riva gRPC on NVCF. Whisper returns no word timings, so timestamps are per 60 s chunk. `parakeet-ctc-1.1b-asr` (English only) gives fine-grained timestamps. |
 | `groq` | `VTF_GROQ_API_KEY` | ✅ free tier | `whisper-large-v3-turbo` | Very fast |
 | `openai` | `VTF_OPENAI_API_KEY` | 💲 | `gpt-4o-mini-transcribe` | `VTF_OPENAI_BASE_URL` works with any OpenAI-compatible API |
 | `local` | `setup` (or `VTF_LOCAL_ENABLED=true`) | ✅ offline | `onnx-community/whisper-base` | Runs on your CPU with transformers.js |

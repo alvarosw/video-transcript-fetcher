@@ -174,6 +174,42 @@ describe("downloadAudio", () => {
     run.mockResolvedValue(ok("nothing"));
     await expect(client.downloadAudio("u", work)).rejects.toThrow(/metadata/);
   });
+
+  it("retries transient HTTP 403 failures and then succeeds", async () => {
+    const { client } = await withBinary({ retryDelayMs: 0 });
+    const work = join(tmp, "work");
+    await mkdir(work);
+    await writeFile(join(work, "audio.webm"), "real");
+    run
+      .mockResolvedValueOnce(
+        fail("ERROR: unable to download video data: HTTP Error 403: Forbidden"),
+      )
+      .mockResolvedValueOnce(ok('{"id":"a"}'));
+    const promise = client.downloadAudio("u", work);
+    await expect(promise).resolves.toMatchObject({ path: join(work, "audio.webm") });
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up after 3 attempts on persistent 403", async () => {
+    const { client } = await withBinary({ retryDelayMs: 0 });
+    const work = join(tmp, "work");
+    await mkdir(work);
+    run.mockResolvedValue(fail("HTTP Error 403: Forbidden"));
+    const promise = client.downloadAudio("u", work).catch((e: unknown) => e);
+    expect(await promise).toMatchObject({ code: "DOWNLOAD_FAILED" });
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry non-transient failures", async () => {
+    const { client } = await withBinary();
+    const work = join(tmp, "work");
+    await mkdir(work);
+    run.mockResolvedValue(fail("ERROR: Video unavailable. This video is private"));
+    await expect(client.downloadAudio("u", work)).rejects.toMatchObject({
+      code: "DOWNLOAD_FAILED",
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("downloadSubtitle", () => {

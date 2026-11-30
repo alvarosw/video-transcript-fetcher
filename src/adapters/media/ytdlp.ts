@@ -17,6 +17,8 @@ export interface YtDlpOptions {
   /** Passed as --cookies-from-browser. */
   cookiesFromBrowser?: string;
   logger: LoggerPort;
+  /** Base delay between download retries (ms). Default 1500; tests use 0. */
+  retryDelayMs?: number;
   /** Injectable for tests; defaults to globalThis.fetch. */
   fetch?: typeof fetch;
 }
@@ -27,6 +29,8 @@ const INFO_TIMEOUT_MS = 2 * 60 * 1000;
 const SUBTITLE_TIMEOUT_MS = 2 * 60 * 1000;
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
 const DOWNLOAD_BINARY_TIMEOUT_MS = 5 * 60 * 1000;
+const DOWNLOAD_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 1500;
 
 /** Standalone release asset for the current platform, or null if unsupported. */
 const releaseAsset = (): string | null => {
@@ -98,18 +102,33 @@ export class YtDlp implements YtDlpClient {
     workDir: string,
     signal?: AbortSignal,
   ): Promise<YtDlpDownloadResult> {
-    const result = await this.exec(
-      [
-        ...this.baseArgs(),
-        "-f",
-        "bestaudio/best",
-        "-o",
-        join(workDir, "audio.%(ext)s"),
-        "--print-json",
-        url,
-      ],
-      { signal, timeoutMs: DOWNLOAD_TIMEOUT_MS },
-    );
+    const args = [
+      ...this.baseArgs(),
+      "-f",
+      "bestaudio/best",
+      "-o",
+      join(workDir, "audio.%(ext)s"),
+      "--print-json",
+      url,
+    ];
+    // YouTube intermittently answers 403 / 5xx on stream URLs; a fresh extraction
+    // usually succeeds, so retry a couple of times before giving up.
+    let result: Awaited<ReturnType<YtDlp["exec"]>> | undefined;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        result = await this.exec(args, { signal, timeoutMs: DOWNLOAD_TIMEOUT_MS });
+        break;
+      } catch (err) {
+        if (attempt >= DOWNLOAD_ATTEMPTS || signal?.aborted || !isTransientDownloadError(err)) {
+          throw err;
+        }
+        this.options.logger.warn("yt-dlp download failed, retrying", {
+          attempt,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        await sleep((this.options.retryDelayMs ?? RETRY_DELAY_MS) * attempt, signal);
+      }
+    }
 
     const info = parseLastJsonLine(result.stdout);
     const path = await this.findOutput(workDir, "audio.", (name) => !isPartial(name));
@@ -277,6 +296,31 @@ export class YtDlp implements YtDlpClient {
     return match ? join(dir, match) : null;
   }
 }
+
+/** HTTP 403/429/5xx or network hiccups from YouTube are usually transient. */
+const isTransientDownloadError = (err: unknown): boolean =>
+  err instanceof TranscriptError &&
+  err.code === "DOWNLOAD_FAILED" &&
+  /HTTP Error (403|429|5\d\d)|timed out|Connection reset|Unable to download webpage/i.test(
+    err.message,
+  );
+
+const sleep = (ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new TranscriptError("ABORTED", "Operation aborted"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new TranscriptError("ABORTED", "Operation aborted"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 
 const isPartial = (name: string): boolean =>
   name.endsWith(".part") || name.endsWith(".ytdl") || name.endsWith(".temp");
